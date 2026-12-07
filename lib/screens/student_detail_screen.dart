@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../models/student.dart';
 
 class StudentDetailScreen extends StatefulWidget {
@@ -87,7 +88,34 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: Text(b.namaFile, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(b.namaFile, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () async {
+                            Navigator.pop(c);
+                            await _unduh(b);
+                          },
+                          icon: const Icon(Icons.download),
+                          label: const Text('Unduh'),
+                        ),
+                        TextButton.icon(
+                          onPressed: () async {
+                            Navigator.pop(c);
+                            await _bagikan(b);
+                          },
+                          icon: const Icon(Icons.share),
+                          label: const Text('Bagikan'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -99,6 +127,66 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     final result = await OpenFilex.open(b.path);
     if (result.type != ResultType.done && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Tidak bisa membuka file ini: ${result.message}')));
+    }
+  }
+
+  Future<File?> _fileAda(Berkas b) async {
+    if (b.path.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Belum ada file untuk berkas ini')));
+      return null;
+    }
+    final file = File(b.path);
+    if (!await file.exists()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('File tidak ditemukan di HP — lampirkan ulang berkas ini')));
+      }
+      return null;
+    }
+    return file;
+  }
+
+  /// Bagikan file ke WhatsApp / Gmail / Drive / dll.
+  /// Dari menu bagikan, pengguna juga bisa pilih "Simpan" / "Save to Files".
+  Future<void> _bagikan(Berkas b) async {
+    final file = await _fileAda(b);
+    if (file == null) return;
+    try {
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: 'Berkas ${b.jenis} — ${widget.student.nama}',
+        subject: 'Berkas ${b.jenis} — ${widget.student.nama}',
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal membagikan: $e')));
+      }
+    }
+  }
+
+  /// Unduh: salin file ke folder Download/Berkas Siswa di HP,
+  /// supaya bisa dibuka dari File Manager / Galeri tanpa aplikasi ini.
+  Future<void> _unduh(Berkas b) async {
+    final file = await _fileAda(b);
+    if (file == null) return;
+    try {
+      final downloadDir = Directory('/storage/emulated/0/Download/Berkas Siswa');
+      if (!await downloadDir.exists()) await downloadDir.create(recursive: true);
+      final target = File('${downloadDir.path}/${b.namaFile.isEmpty ? file.path.split('/').last : b.namaFile}');
+      await file.copy(target.path);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Tersimpan di Download/Berkas Siswa/${target.path.split('/').last}')),
+        );
+      }
+    } catch (e) {
+      // Android baru kadang menolak tulis langsung ke Download.
+      // Jatuhkan ke menu Bagikan — di sana pilih "Simpan".
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak bisa simpan langsung ke Download — dibuka menu Bagikan, pilih Simpan di sana.')),
+        );
+      }
+      await _bagikan(b);
     }
   }
 
@@ -209,6 +297,16 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                                 onPressed: () => _lihat(b),
                               ),
                               IconButton(
+                                icon: const Icon(Icons.download, color: Colors.green),
+                                tooltip: 'Unduh ke Download',
+                                onPressed: () => _unduh(b),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.share, color: Colors.orange),
+                                tooltip: 'Bagikan',
+                                onPressed: () => _bagikan(b),
+                              ),
+                              IconButton(
                                 icon: const Icon(Icons.delete, color: Colors.red),
                                 tooltip: 'Hapus file',
                                 onPressed: () {
@@ -229,7 +327,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                 )),
             const SizedBox(height: 12),
             const Text(
-              'Ketuk berkas yang belum ada untuk melampirkan file PDF / foto dari HP. File disalin ke penyimpanan aplikasi, jadi tetap ada meski file aslinya dihapus dari galeri. Berkas yang sudah ada: ketuk nama berkas atau tombol mata (Lihat) untuk membukanya — foto tampil di aplikasi, PDF dibuka dengan aplikasi PDF di HP.',
+              'Ketuk berkas yang belum ada untuk melampirkan file PDF / foto dari HP. File disalin ke penyimpanan aplikasi, jadi tetap ada meski file aslinya dihapus dari galeri. Berkas yang sudah ada: ketuk nama berkas atau tombol mata (Lihat) untuk membukanya — foto tampil di aplikasi, PDF dibuka dengan aplikasi PDF di HP. Tombol panah bawah (Unduh) menyimpan salinan ke folder Download/Berkas Siswa, tombol bagikan mengirim file ke WhatsApp / Gmail / Drive.',
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
             const SizedBox(height: 12),
