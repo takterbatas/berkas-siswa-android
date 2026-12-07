@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/student.dart';
 
@@ -42,6 +43,62 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal melampirkan berkas: $e')));
       }
+    }
+  }
+
+  bool _isGambar(Berkas b) {
+    final ext = b.path.toLowerCase().split('.').last;
+    return ['jpg', 'jpeg', 'png'].contains(ext);
+  }
+
+  Future<void> _lihat(Berkas b) async {
+    if (b.path.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Belum ada file untuk berkas ini')));
+      return;
+    }
+    final file = File(b.path);
+    if (!await file.exists()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('File tidak ditemukan di HP — lampirkan ulang berkas ini')));
+      }
+      return;
+    }
+    // Foto: tampilkan langsung di dalam aplikasi.
+    if (_isGambar(b)) {
+      if (!mounted) return;
+      await showDialog(
+        context: context,
+        builder: (c) => Dialog(
+          insetPadding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppBar(
+                title: Text(b.jenis, style: const TextStyle(fontSize: 16)),
+                automaticallyImplyLeading: false,
+                actions: [
+                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(c)),
+                ],
+              ),
+              Flexible(
+                child: InteractiveViewer(
+                  child: Image.file(file),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(b.namaFile, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              ),
+            ],
+          ),
+        ),
+      );
+      return;
+    }
+    // PDF dan lainnya: buka dengan aplikasi di HP (PDF viewer, dll).
+    final result = await OpenFilex.open(b.path);
+    if (result.type != ResultType.done && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Tidak bisa membuka file ini: ${result.message}')));
     }
   }
 
@@ -127,31 +184,52 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
             ),
             ...s.berkas.map((b) => Card(
                   child: ListTile(
-                    leading: Icon(b.ada ? Icons.check_circle : Icons.circle_outlined, color: b.ada ? Colors.green : Colors.grey),
+                    leading: b.ada && _isGambar(b)
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: Image.file(
+                              File(b.path),
+                              width: 40,
+                              height: 40,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(Icons.check_circle, color: Colors.green),
+                            ),
+                          )
+                        : Icon(b.ada ? Icons.check_circle : Icons.circle_outlined, color: b.ada ? Colors.green : Colors.grey),
                     title: Text(b.jenis, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text(b.ada ? '${b.namaFile}\nDitambah: ${b.tanggal}' : 'Belum ada file — ketuk Lampirkan'),
+                    subtitle: Text(b.ada ? '${b.namaFile}\nDitambah: ${b.tanggal} — ketuk untuk melihat' : 'Belum ada file — ketuk Lampirkan'),
                     isThreeLine: b.ada,
                     trailing: b.ada
-                        ? IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
-                            tooltip: 'Hapus file',
-                            onPressed: () {
-                              setState(() {
-                                b.namaFile = '';
-                                b.path = '';
-                                b.ada = false;
-                                b.tanggal = '';
-                              });
-                              widget.onChanged(s);
-                            },
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.visibility, color: Colors.blue),
+                                tooltip: 'Lihat file',
+                                onPressed: () => _lihat(b),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete, color: Colors.red),
+                                tooltip: 'Hapus file',
+                                onPressed: () {
+                                  setState(() {
+                                    b.namaFile = '';
+                                    b.path = '';
+                                    b.ada = false;
+                                    b.tanggal = '';
+                                  });
+                                  widget.onChanged(s);
+                                },
+                              ),
+                            ],
                           )
                         : null,
-                    onTap: b.ada ? null : () => _attach(b),
+                    onTap: b.ada ? () => _lihat(b) : () => _attach(b),
                   ),
                 )),
             const SizedBox(height: 12),
             const Text(
-              'Ketuk berkas yang belum ada untuk melampirkan file PDF / foto dari HP. File disalin ke penyimpanan aplikasi, jadi tetap ada meski file aslinya dihapus dari galeri.',
+              'Ketuk berkas yang belum ada untuk melampirkan file PDF / foto dari HP. File disalin ke penyimpanan aplikasi, jadi tetap ada meski file aslinya dihapus dari galeri. Berkas yang sudah ada: ketuk nama berkas atau tombol mata (Lihat) untuk membukanya — foto tampil di aplikasi, PDF dibuka dengan aplikasi PDF di HP.',
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
             const SizedBox(height: 12),
