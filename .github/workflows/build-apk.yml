@@ -1,0 +1,31 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.35.7"
+          channel: stable
+      - run: flutter --version
+      - run: flutter pub get
+      # Lengkapi file Android yang hilang (gradle wrapper, res, icon)
+      # tanpa menimpa lib/main.dart yang sudah ada.
+      - run: flutter create --platforms=android .
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v5
+        with:
+          name: berkas-siswa-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
