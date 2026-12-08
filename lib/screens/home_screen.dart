@@ -184,6 +184,13 @@ class HomeScreen extends StatelessWidget {
             'Berkas wajib per siswa: Akte Kelahiran, Kartu Keluarga, Ijazah, Rapor, Foto 3x4. Kamu bisa tambah jenis berkas lain di halaman detail siswa.',
             style: TextStyle(fontSize: 12, color: Colors.grey),
           ),
+          const SizedBox(height: 16),
+          const Center(
+            child: Text(
+              'Berkas Siswa v1.3.2 • Offline',
+              style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
+            ),
+          ),
         ],
       ),
     );

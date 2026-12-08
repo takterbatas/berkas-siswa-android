@@ -318,63 +318,93 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               ],
             ),
             ...s.berkas.map((b) => Card(
-                  child: ListTile(
-                    leading: b.ada && _isGambar(b)
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: Image.file(
-                              File(b.path),
-                              width: 40,
-                              height: 40,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(Icons.check_circle, color: Colors.green),
-                            ),
-                          )
-                        : Icon(b.ada ? Icons.check_circle : Icons.circle_outlined, color: b.ada ? Colors.green : Colors.grey),
-                    title: Text(b.jenis, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text(b.ada ? '${b.namaFile}\nDitambah: ${b.tanggal} — ketuk untuk melihat' : 'Belum ada file — ketuk Lampirkan'),
-                    isThreeLine: b.ada,
-                    trailing: b.ada
-                        ? Row(
-                            mainAxisSize: MainAxisSize.min,
+                  child: InkWell(
+                    onTap: b.ada ? () => _lihat(b) : () => _attach(b),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             children: [
-                              TextButton.icon(
-                                onPressed: () => _lihat(b),
-                                icon: const Icon(Icons.visibility, size: 16),
-                                label: const Text('Lihat', style: TextStyle(fontSize: 12)),
-                                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
-                              ),
-                              TextButton.icon(
-                                onPressed: () => _unduh(b),
-                                icon: const Icon(Icons.download, size: 16),
-                                label: const Text('Unduh', style: TextStyle(fontSize: 12)),
-                                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
-                              ),
-                              TextButton.icon(
-                                onPressed: () => _bagikan(b),
-                                icon: const Icon(Icons.share, size: 16),
-                                label: const Text('Bagikan', style: TextStyle(fontSize: 12)),
-                                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete, color: Colors.red, size: 20),
-                                tooltip: 'Hapus file',
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                onPressed: () {
-                                  setState(() {
-                                    b.namaFile = '';
-                                    b.path = '';
-                                    b.ada = false;
-                                    b.tanggal = '';
-                                  });
-                                  widget.onChanged(s);
-                                },
+                              b.ada && _isGambar(b)
+                                  ? ClipRRect(
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: Image.file(
+                                        File(b.path),
+                                        width: 40,
+                                        height: 40,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => const Icon(Icons.check_circle, color: Colors.green, size: 32),
+                                      ),
+                                    )
+                                  : Icon(b.ada ? Icons.check_circle : Icons.circle_outlined, color: b.ada ? Colors.green : Colors.grey, size: 32),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(b.jenis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                    Text(
+                                      b.ada ? 'Status: Lengkap' : 'Status: Belum lengkap',
+                                      style: TextStyle(color: b.ada ? Colors.green.shade700 : Colors.orange.shade800),
+                                    ),
+                                    if (b.ada)
+                                      Text('Ditambah: ${b.tanggal}', style: const TextStyle(color: Colors.grey, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  ],
+                                ),
                               ),
                             ],
-                          )
-                        : null,
-                    onTap: b.ada ? () => _lihat(b) : () => _attach(b),
+                          ),
+                          if (b.ada) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => _lihat(b),
+                                    icon: const Icon(Icons.visibility, size: 16),
+                                    label: const Text('Lihat', style: TextStyle(fontSize: 12)),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => _unduh(b),
+                                    icon: const Icon(Icons.download, size: 16),
+                                    label: const Text('Unduh', style: TextStyle(fontSize: 12)),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => _bagikan(b),
+                                    icon: const Icon(Icons.share, size: 16),
+                                    label: const Text('Bagikan', style: TextStyle(fontSize: 12)),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete, color: Colors.red, size: 20),
+                                  tooltip: 'Hapus file',
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                  onPressed: () {
+                                    setState(() {
+                                      b.namaFile = '';
+                                      b.path = '';
+                                      b.ada = false;
+                                      b.tanggal = '';
+                                    });
+                                    widget.onChanged(s);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 )),
             const SizedBox(height: 12),
