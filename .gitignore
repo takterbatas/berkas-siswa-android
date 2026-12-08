@@ -10,6 +10,8 @@ build/
 local.properties
 *.keystore
 *.jks
+# Kecuali keystore tetap Berkas Siswa (supaya tanda tangan APK sama tiap build).
+!android/app/upload-keystore.jks
 android/app/debug
 android/app/profile
 android/app/release
