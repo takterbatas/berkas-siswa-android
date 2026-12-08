@@ -52,7 +52,10 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (keystorePropertiesFile.exists()) {
+            // Pakai keystore tetap hanya kalau file .jks-nya benar-benar ada.
+            // Kalau belum di-upload ke repo, fallback ke debug supaya build tetap jalan.
+            val keystoreFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+            signingConfig = if (keystoreFile != null && keystoreFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
