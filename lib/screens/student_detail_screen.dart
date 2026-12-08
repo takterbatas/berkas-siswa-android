@@ -235,14 +235,48 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.nama, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text('NIS ${s.nis.isEmpty ? '-' : s.nis} • NISN ${s.nisn.isEmpty ? '-' : s.nisn}'),
-                    Text('Kelas ${s.kelas.isEmpty ? '-' : s.kelas} • ${s.jenisKelamin == 'L' ? 'Laki-laki' : 'Perempuan'}'),
-                    Text('Lahir: ${s.tempatLahir.isEmpty ? '-' : s.tempatLahir}, ${s.tanggalLahir.isEmpty ? '-' : s.tanggalLahir}'),
-                    Text('Orang tua: ${s.namaOrtu.isEmpty ? '-' : s.namaOrtu}'),
-                    Text('Telepon: ${s.telepon.isEmpty ? '-' : s.telepon}'),
-                    Text('Alamat: ${s.alamat.isEmpty ? '-' : s.alamat}'),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Builder(
+                          builder: (context) {
+                            final foto = s.berkas.where((b) => b.jenis == 'Foto 3x4' && b.ada && b.path.isNotEmpty).firstOrNull;
+                            if (foto == null) {
+                              return CircleAvatar(
+                                radius: 36,
+                                backgroundColor: const Color(0xFF1E3A5F),
+                                foregroundColor: Colors.white,
+                                child: Text(s.nama.isEmpty ? '?' : s.nama[0].toUpperCase(), style: const TextStyle(fontSize: 28)),
+                              );
+                            }
+                            return GestureDetector(
+                              onTap: () => _lihat(foto),
+                              child: CircleAvatar(
+                                radius: 36,
+                                backgroundImage: FileImage(File(foto.path)),
+                                onBackgroundImageError: (_, __) {},
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(s.nama, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 4),
+                              Text('NIS ${s.nis.isEmpty ? '-' : s.nis} • NISN ${s.nisn.isEmpty ? '-' : s.nisn}'),
+                              Text('Kelas ${s.kelas.isEmpty ? '-' : s.kelas} • ${s.jenisKelamin == 'L' ? 'Laki-laki' : 'Perempuan'}'),
+                              Text('Lahir: ${s.tempatLahir.isEmpty ? '-' : s.tempatLahir}, ${s.tanggalLahir.isEmpty ? '-' : s.tanggalLahir}'),
+                              Text('Orang tua: ${s.namaOrtu.isEmpty ? '-' : s.namaOrtu}'),
+                              Text('Telepon: ${s.telepon.isEmpty ? '-' : s.telepon}'),
+                              Text('Alamat: ${s.alamat.isEmpty ? '-' : s.alamat}'),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -255,8 +289,25 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                   backgroundColor: s.berkasLengkap ? Colors.green.shade100 : Colors.orange.shade100,
                 ),
                 const SizedBox(width: 8),
-                Chip(label: Text(s.berkasLengkap ? 'Lengkap' : 'Belum Lengkap')),
+                Chip(
+                  label: Text(s.berkasLengkap ? 'Lengkap' : 'Belum Lengkap'),
+                  backgroundColor: s.berkasLengkap ? Colors.green.shade100 : Colors.orange.shade100,
+                  labelStyle: TextStyle(
+                    color: s.berkasLengkap ? Colors.green.shade800 : Colors.orange.shade800,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: s.berkasTotal == 0 ? 0 : s.berkasAda / s.berkasTotal,
+                backgroundColor: Colors.grey.shade200,
+                valueColor: AlwaysStoppedAnimation<Color>(s.berkasLengkap ? Colors.green : Colors.orange),
+                minHeight: 8,
+              ),
             ),
             const SizedBox(height: 12),
             Row(

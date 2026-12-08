@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/student.dart';
 import '../logic/student_store.dart';
@@ -37,7 +38,11 @@ class _StudentListScreenState extends State<StudentListScreen> {
           s.nis.toLowerCase().contains(q) ||
           s.nisn.toLowerCase().contains(q);
     }).toList();
-    list.sort((a, b) => a.nama.compareTo(b.nama));
+    // Yang belum lengkap tampil paling atas, lalu urut nama.
+    list.sort((a, b) {
+      if (a.berkasLengkap != b.berkasLengkap) return a.berkasLengkap ? 1 : -1;
+      return a.nama.compareTo(b.nama);
+    });
 
     return Column(
       children: [
@@ -83,14 +88,45 @@ class _StudentListScreenState extends State<StudentListScreen> {
                   itemCount: list.length,
                   itemBuilder: (context, i) {
                     final s = list[i];
+                    final foto = s.berkas.where((b) => b.jenis == 'Foto 3x4' && b.ada && b.path.isNotEmpty).firstOrNull;
+                    final persen = s.berkasTotal == 0 ? 0.0 : s.berkasAda / s.berkasTotal;
                     return Card(
                       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                       child: ListTile(
-                        leading: CircleAvatar(
-                          child: Text(s.nama.isEmpty ? '?' : s.nama[0].toUpperCase()),
-                        ),
+                        leading: foto != null
+                            ? CircleAvatar(
+                                backgroundImage: FileImage(File(foto.path)),
+                                onBackgroundImageError: (_, __) {},
+                                child: null,
+                              )
+                            : CircleAvatar(
+                                backgroundColor: const Color(0xFF1E3A5F),
+                                foregroundColor: Colors.white,
+                                child: Text(s.nama.isEmpty ? '?' : s.nama[0].toUpperCase()),
+                              ),
                         title: Text(s.nama, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('NIS ${s.nis.isEmpty ? '-' : s.nis} • Kelas ${s.kelas.isEmpty ? '-' : s.kelas}\n${s.ringkasanBerkas} ${s.berkasLengkap ? '• Lengkap' : '• Belum lengkap'}'),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('NIS ${s.nis.isEmpty ? '-' : s.nis} • Kelas ${s.kelas.isEmpty ? '-' : s.kelas}'),
+                            const SizedBox(height: 4),
+                            LinearProgressIndicator(
+                              value: persen,
+                              backgroundColor: Colors.grey.shade200,
+                              valueColor: AlwaysStoppedAnimation<Color>(s.berkasLengkap ? Colors.green : Colors.orange),
+                              minHeight: 6,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${s.ringkasanBerkas} ${s.berkasLengkap ? '• Lengkap' : '• Belum lengkap'}',
+                              style: TextStyle(
+                                color: s.berkasLengkap ? Colors.green.shade700 : Colors.orange.shade800,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
                         isThreeLine: true,
                         trailing: Icon(
                           s.berkasLengkap ? Icons.check_circle : Icons.warning,

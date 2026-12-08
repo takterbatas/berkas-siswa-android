@@ -32,6 +32,20 @@ class StudentStore {
         .toList();
   }
 
+  static const _backupKey = 'berkas_siswa_last_backup';
+
+  static Future<DateTime?> getLastBackup() async {
+    final prefs = await SharedPreferences.getInstance();
+    final v = prefs.getString(_backupKey);
+    if (v == null || v.isEmpty) return null;
+    return DateTime.tryParse(v);
+  }
+
+  static Future<void> setLastBackup(DateTime t) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_backupKey, t.toIso8601String());
+  }
+
   static Future<void> clearAll() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_key);

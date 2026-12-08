@@ -47,6 +47,7 @@ class _HomePageState extends State<HomePage> {
   List<Student> _students = [];
   bool _loading = true;
   bool _hanyaBelum = false;
+  DateTime? _lastBackup;
 
   @override
   void initState() {
@@ -56,7 +57,31 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _load() async {
     final list = await StudentStore.load();
-    if (mounted) setState(() { _students = list; _loading = false; });
+    final backup = await StudentStore.getLastBackup();
+    if (mounted) setState(() { _students = list; _lastBackup = backup; _loading = false; });
+  }
+
+  Future<void> _rekapKelas(String kelas) async {
+    final list = _students.where((s) => (s.kelas.trim().isEmpty ? 'Tanpa Kelas' : s.kelas.trim()) == kelas).toList()
+      ..sort((a, b) => a.nama.compareTo(b.nama));
+    final lengkap = list.where((s) => s.berkasLengkap).length;
+    final buf = StringBuffer();
+    buf.writeln('Rekap Berkas Siswa — Kelas $kelas');
+    buf.writeln('Total: ${list.length} siswa • $lengkap lengkap • ${list.length - lengkap} belum lengkap');
+    buf.writeln('');
+    for (final s in list) {
+      buf.writeln('- ${s.nama} (NIS ${s.nis.isEmpty ? '-' : s.nis}) — ${s.ringkasanBerkas} ${s.berkasLengkap ? 'Lengkap' : 'Belum lengkap'}');
+      for (final b in s.berkas.where((b) => !b.ada)) {
+        buf.writeln('    Kurang: ${b.jenis}');
+      }
+    }
+    try {
+      await Share.share(buf.toString(), subject: 'Rekap Berkas Siswa — Kelas $kelas');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal membagikan rekap: $e')));
+      }
+    }
   }
 
   Future<void> _save() async {
@@ -128,6 +153,9 @@ class _HomePageState extends State<HomePage> {
       }
       final jsonFile = File('${folder.path}/data.json');
       await jsonFile.writeAsString(StudentStore.exportJson(_students));
+      await StudentStore.setLastBackup(DateTime.now());
+      final backupTime = await StudentStore.getLastBackup();
+      if (mounted) setState(() => _lastBackup = backupTime);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Backup tersimpan: Download/Berkas Siswa/backup-$stamp (${_students.length} siswa, $jumlahFile file)')),
@@ -261,6 +289,9 @@ class _HomePageState extends State<HomePage> {
               students: _students,
               onLihatBelumLengkap: () => setState(() { _hanyaBelum = true; _index = 1; }),
               onTambahSiswa: _tambah,
+              onBackup: _backup,
+              onRekapKelas: _rekapKelas,
+              lastBackup: _lastBackup,
             )
           : StudentListScreen(
               students: _students,
