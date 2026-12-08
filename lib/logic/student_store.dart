@@ -21,6 +21,17 @@ class StudentStore {
     await prefs.setString(_key, raw);
   }
 
+  static String exportJson(List<Student> students) {
+    return jsonEncode(students.map((s) => s.toJson()).toList());
+  }
+
+  static List<Student> importJson(String raw) {
+    final list = jsonDecode(raw) as List;
+    return list
+        .map((e) => Student.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
   static Future<void> clearAll() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_key);
