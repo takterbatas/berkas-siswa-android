@@ -135,19 +135,44 @@ class HomeScreen extends StatelessWidget {
             ...kelas.entries.map((e) {
               final siswaKelas = students.where((s) => (s.kelas.trim().isEmpty ? 'Tanpa Kelas' : s.kelas.trim()) == e.key).toList();
               final lengkapKelas = siswaKelas.where((s) => s.berkasLengkap).length;
+              final totalBerkasKelas = siswaKelas.fold<int>(0, (a, s) => a + s.berkasTotal);
+              final adaBerkasKelas = siswaKelas.fold<int>(0, (a, s) => a + s.berkasAda);
+              final persenKelas = totalBerkasKelas == 0 ? 0.0 : adaBerkasKelas / totalBerkasKelas;
               return Card(
-                child: ListTile(
-                  leading: const Icon(Icons.class_, color: navy),
-                  title: Text('Kelas ${e.key}'),
-                  subtitle: Text('${e.value} siswa • $lengkapKelas lengkap'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${e.value} siswa', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      IconButton(
-                        icon: const Icon(Icons.share, color: navy),
-                        tooltip: 'Bagikan rekap kelas ${e.key}',
-                        onPressed: () => onRekapKelas?.call(e.key),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(6)),
+                            child: Text(e.key, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              '$adaBerkasKelas/$totalBerkasKelas • ${(persenKelas * 100).round()}%',
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          Text('${e.value} siswa • $lengkapKelas lengkap', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                          IconButton(
+                            icon: const Icon(Icons.share, color: navy),
+                            tooltip: 'Bagikan rekap kelas ${e.key}',
+                            onPressed: () => onRekapKelas?.call(e.key),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: persenKelas,
+                        backgroundColor: Colors.grey.shade200,
+                        valueColor: AlwaysStoppedAnimation<Color>(persenKelas >= 1 ? Colors.green : (persenKelas >= 0.5 ? Colors.green : Colors.orange)),
+                        minHeight: 8,
+                        borderRadius: BorderRadius.circular(4),
                       ),
                     ],
                   ),

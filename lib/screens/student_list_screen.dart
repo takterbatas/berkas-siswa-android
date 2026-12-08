@@ -152,6 +152,36 @@ class _StudentListScreenState extends State<StudentListScreen> {
                   },
                 ),
         ),
+        Builder(
+          builder: (context) {
+            final kurang = widget.students.fold<int>(0, (a, s) => a + (s.berkasTotal - s.berkasAda));
+            if (kurang == 0) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.all(12),
+              child: Card(
+                color: Colors.orange,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.warning, color: Colors.white, size: 32),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Peringatan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                            Text('Ada $kurang berkas belum dikumpulkan. Segera lengkapi!', style: const TextStyle(color: Colors.white)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
       ],
     );
   }

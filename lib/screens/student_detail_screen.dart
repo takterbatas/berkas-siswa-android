@@ -219,7 +219,8 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     final s = widget.student;
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.nama),
+        title: const Text('Detail Siswa'),
+        centerTitle: true,
         actions: [
           IconButton(icon: const Icon(Icons.edit), onPressed: widget.onEdit, tooltip: 'Edit siswa'),
         ],
@@ -233,73 +234,68 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Builder(
-                          builder: (context) {
-                            final foto = s.berkas.where((b) => b.jenis == 'Foto 3x4' && b.ada && b.path.isNotEmpty).firstOrNull;
-                            if (foto == null) {
-                              return CircleAvatar(
-                                radius: 36,
-                                backgroundColor: const Color(0xFF1E3A5F),
-                                foregroundColor: Colors.white,
-                                child: Text(s.nama.isEmpty ? '?' : s.nama[0].toUpperCase(), style: const TextStyle(fontSize: 28)),
-                              );
-                            }
-                            return GestureDetector(
-                              onTap: () => _lihat(foto),
-                              child: CircleAvatar(
-                                radius: 36,
-                                backgroundImage: FileImage(File(foto.path)),
-                                onBackgroundImageError: (_, __) {},
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(s.nama, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 4),
-                              Text('NIS ${s.nis.isEmpty ? '-' : s.nis} • NISN ${s.nisn.isEmpty ? '-' : s.nisn}'),
-                              Text('Kelas ${s.kelas.isEmpty ? '-' : s.kelas} • ${s.jenisKelamin == 'L' ? 'Laki-laki' : 'Perempuan'}'),
-                              Text('Lahir: ${s.tempatLahir.isEmpty ? '-' : s.tempatLahir}, ${s.tanggalLahir.isEmpty ? '-' : s.tanggalLahir}'),
-                              Text('Orang tua: ${s.namaOrtu.isEmpty ? '-' : s.namaOrtu}'),
-                              Text('Telepon: ${s.telepon.isEmpty ? '-' : s.telepon}'),
-                              Text('Alamat: ${s.alamat.isEmpty ? '-' : s.alamat}'),
-                            ],
+                    Builder(
+                      builder: (context) {
+                        final foto = s.berkas.where((b) => b.jenis == 'Foto 3x4' && b.ada && b.path.isNotEmpty).firstOrNull;
+                        if (foto == null) {
+                          return CircleAvatar(
+                            radius: 56,
+                            backgroundColor: const Color(0xFF1E3A5F),
+                            foregroundColor: Colors.white,
+                            child: Text(s.nama.isEmpty ? '?' : s.nama[0].toUpperCase(), style: const TextStyle(fontSize: 40)),
+                          );
+                        }
+                        return GestureDetector(
+                          onTap: () => _lihat(foto),
+                          child: CircleAvatar(
+                            radius: 56,
+                            backgroundImage: FileImage(File(foto.path)),
+                            onBackgroundImageError: (_, __) {},
                           ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
+                    const SizedBox(height: 12),
+                    Text(s.nama, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 4),
+                    Text('NIS ${s.nis.isEmpty ? '-' : s.nis} • Kelas ${s.kelas.isEmpty ? '-' : s.kelas}', textAlign: TextAlign.center),
+                    Text('NISN ${s.nisn.isEmpty ? '-' : s.nisn} • ${s.jenisKelamin == 'L' ? 'Laki-laki' : 'Perempuan'}', textAlign: TextAlign.center),
+                    Text('Lahir: ${s.tempatLahir.isEmpty ? '-' : s.tempatLahir}, ${s.tanggalLahir.isEmpty ? '-' : s.tanggalLahir}', textAlign: TextAlign.center),
+                    Text('Orang tua: ${s.namaOrtu.isEmpty ? '-' : s.namaOrtu}', textAlign: TextAlign.center),
+                    Text('Telepon: ${s.telepon.isEmpty ? '-' : s.telepon}', textAlign: TextAlign.center),
+                    Text('Alamat: ${s.alamat.isEmpty ? '-' : s.alamat}', textAlign: TextAlign.center),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 12),
             Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Chip(
-                  label: Text(s.ringkasanBerkas),
-                  backgroundColor: s.berkasLengkap ? Colors.green.shade100 : Colors.orange.shade100,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(color: const Color(0xFF1E3A5F), borderRadius: BorderRadius.circular(8)),
+                  child: Text(s.ringkasanBerkas, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
                 const SizedBox(width: 8),
-                Chip(
-                  label: Text(s.berkasLengkap ? 'Lengkap' : 'Belum Lengkap'),
-                  backgroundColor: s.berkasLengkap ? Colors.green.shade100 : Colors.orange.shade100,
-                  labelStyle: TextStyle(
-                    color: s.berkasLengkap ? Colors.green.shade800 : Colors.orange.shade800,
-                    fontWeight: FontWeight.bold,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: s.berkasLengkap ? Colors.green : Colors.orange,
+                    borderRadius: BorderRadius.circular(8),
                   ),
+                  child: Text(s.berkasLengkap ? 'Lengkap' : 'Belum Lengkap', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+            Text(
+              'Kelengkapan Berkas ${s.ringkasanBerkas} • ${s.berkasTotal == 0 ? 0 : ((s.berkasAda / s.berkasTotal) * 100).round()}%',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
@@ -342,24 +338,29 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                         ? Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              IconButton(
-                                icon: const Icon(Icons.visibility, color: Colors.blue),
-                                tooltip: 'Lihat file',
+                              TextButton.icon(
                                 onPressed: () => _lihat(b),
+                                icon: const Icon(Icons.visibility, size: 16),
+                                label: const Text('Lihat', style: TextStyle(fontSize: 12)),
+                                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.download, color: Colors.green),
-                                tooltip: 'Unduh ke Download',
+                              TextButton.icon(
                                 onPressed: () => _unduh(b),
+                                icon: const Icon(Icons.download, size: 16),
+                                label: const Text('Unduh', style: TextStyle(fontSize: 12)),
+                                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.share, color: Colors.orange),
-                                tooltip: 'Bagikan',
+                              TextButton.icon(
                                 onPressed: () => _bagikan(b),
+                                icon: const Icon(Icons.share, size: 16),
+                                label: const Text('Bagikan', style: TextStyle(fontSize: 12)),
+                                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete, color: Colors.red),
+                                icon: const Icon(Icons.delete, color: Colors.red, size: 20),
                                 tooltip: 'Hapus file',
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
                                 onPressed: () {
                                   setState(() {
                                     b.namaFile = '';

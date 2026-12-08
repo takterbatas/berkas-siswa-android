@@ -266,7 +266,9 @@ class _HomePageState extends State<HomePage> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Berkas Siswa'),
+        backgroundColor: _index == 0 ? const Color(0xFF1E3A5F) : Colors.white,
+        foregroundColor: _index == 0 ? Colors.white : Colors.black,
+        title: Text(_index == 0 ? 'Berkas Siswa' : 'Daftar Siswa'),
         actions: [
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
