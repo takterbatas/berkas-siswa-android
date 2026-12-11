@@ -10,6 +10,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # Kunci debug TETAP (pola YaFi): pakai keystore debug yang sama di tiap run,
+      # supaya update berikutnya bisa menimpa tanpa uninstall.
+      - run: |
+          if [ -f android/debug.keystore.b64 ]; then
+            mkdir -p ~/.android && base64 -d android/debug.keystore.b64 > ~/.android/debug.keystore
+            printf 'storeFile=%s/.android/debug.keystore\nstorePassword=android\nkeyAlias=androiddebugkey\nkeyPassword=android\n' "$HOME" > android/key.properties
+            ls -l ~/.android/debug.keystore android/key.properties
+          else
+            echo "debug.keystore.b64 belum ada — signing debug biasa"
+          fi
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -24,8 +34,35 @@ jobs:
       # tanpa menimpa lib/main.dart yang sudah ada.
       - run: flutter create --platforms=android .
       - run: flutter pub get
-      - run: flutter build apk --release
+      # Cache Gradle supaya tidak download ulang Kotlin tiap run
+      # (mengurangi risiko 429 Too Many Requests dari Maven Central).
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      # Build dengan retry: kalau Maven Central 429, tunggu 60 detik
+      # lalu coba lagi, sampai 3 kali.
+      - run: |
+          for i in 1 2 3; do
+            echo "Build attempt $i"
+            flutter build apk --release && break
+            echo "Build gagal, tunggu 60 detik sebelum coba lagi..."
+            sleep 60
+          done
+          test -f build/app/outputs/flutter-apk/app-release.apk
       - uses: actions/upload-artifact@v5
         with:
           name: berkas-siswa-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Print APK signature fingerprint
+        run: |
+          echo "--- keystore tetap ---"
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep -E "Alias name|SHA256" || true
+          echo "--- APK hasil build ---"
+          APKSIGNER=$(find /usr/local/lib/android/sdk/build-tools -maxdepth 2 -name apksigner -type f 2>/dev/null | head -1)
+          echo "apksigner: ${APKSIGNER:-tidak ditemukan}"
+          if [ -n "$APKSIGNER" ]; then "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -E "SHA-256|Signer" || true; fi
